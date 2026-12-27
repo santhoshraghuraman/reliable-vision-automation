@@ -41,11 +41,13 @@ graph TD
 
 1. In your n8n dashboard, click **Add Workflow** ➔ **Import from File...**
 2. Select [`reliable_vision_whatsapp_workflow.json`](./reliable_vision_whatsapp_workflow.json).
-3. Set your environment variables in n8n or `.env`:
-   - `CRM_BASE_URL`: `http://localhost:3000` (or production URL)
+3. Set your environment variables in n8n:
+   - `CRM_BASE_URL`: your CRM production URL
+   - `N8N_API_SECRET`: the same unique 32+ character secret configured in Vercel. Store it in n8n credentials/environment settings; never paste it into workflow JSON.
    - `TEST_MODE`: `true`
-   - `WHATSAPP_TEST_PHONE_NUMBER`: `+919876543210` (your test mobile number)
-4. Activate the workflow for testing.
+   - `WHATSAPP_TEST_PHONE_NUMBER`: your dedicated test number
+4. Configure the same `N8N_API_SECRET` in Vercel as a server-side secret.
+5. Import and review the workflow, then activate it only after the test destination and TEST MODE checks are confirmed.
 
 ---
 
@@ -53,5 +55,5 @@ graph TD
 
 - **Outbound Test Trigger:** `POST /api/automation/send`
 - **AI Pitch Generator:** `POST /api/automation/test-message`
-- **Inbound WhatsApp Webhook:** `POST /api/whatsapp/webhook`
+- **Inbound WhatsApp Webhook:** `POST /api/whatsapp/webhook` (direct Meta requests require `x-hub-signature-256`; the n8n relay uses the scoped `N8N_API_SECRET` bearer)
 - **Meta Verification Handshake:** `GET /api/whatsapp/webhook`
