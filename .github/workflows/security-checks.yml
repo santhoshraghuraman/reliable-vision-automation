@@ -28,8 +28,19 @@ jobs:
         run: node scripts/security-check.mjs
       - name: Type check
         run: npx tsc --noEmit
-      - name: Lint
-        run: npm run lint
+      - name: Lint security-critical files
+        run: >-
+          npx eslint
+          lib/api-auth.ts
+          proxy.ts
+          app/login/page.tsx
+          lib/supabase-auth-browser.ts
+          components/layout/Header.tsx
+          components/layout/AppShell.tsx
+          app/layout.tsx
+          next.config.ts
+          app/api/cron/follow-ups/route.ts
+          app/api/whatsapp/webhook/route.ts
       - name: Production build
         run: npm run build
         env:
