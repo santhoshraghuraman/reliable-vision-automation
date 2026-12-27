@@ -15,8 +15,9 @@ CREATE TABLE IF NOT EXISTS public.import_batches (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- RLS for import_batches
+-- RLS for import_batches. Remove any permissive policy left by older setup scripts.
 ALTER TABLE public.import_batches ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow full access on import_batches" ON public.import_batches;
 DROP POLICY IF EXISTS "Import batches select policy" ON public.import_batches;
 DROP POLICY IF EXISTS "Import batches insert policy" ON public.import_batches;
 DROP POLICY IF EXISTS "Import batches delete policy" ON public.import_batches;
