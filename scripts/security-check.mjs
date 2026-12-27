@@ -12,6 +12,7 @@ const securityMigration = read('supabase/migrations/20261227000000_security_hard
 const cron = read('app/api/cron/follow-ups/route.ts')
 const webhook = read('app/api/whatsapp/webhook/route.ts')
 const envExample = read('.env.example')
+const n8nWorkflow = JSON.parse(read('n8n/reliable_vision_whatsapp_workflow.json'))
 const gitignore = read('.gitignore')
 
 assert.match(apiAuth, /supabase\.auth\.getUser\(session\.access_token\)/, 'API auth must verify the Supabase token with Auth')
@@ -36,6 +37,9 @@ assert.match(cron, /Authorization|authorization/, 'Cron must authenticate with a
 assert.doesNotMatch(cron, /searchParams\.get\(['"]secret['"]\)/, 'Cron secrets must not be accepted in URLs')
 assert.match(webhook, /if \(!appSecret\)/, 'WhatsApp webhook must fail closed without an app secret')
 assert.match(webhook, /timingSafeEqual/, 'WhatsApp webhook signatures must be compared safely')
+assert.doesNotMatch(webhook, /N8N_API_SECRET/, 'Inbound Meta webhook must not accept the n8n bearer token')
+assert.equal(n8nWorkflow.nodes.some((node) => /Inbound WhatsApp Webhook|Sync Inbound Reply to CRM/.test(node.name)), false, 'n8n workflow must not expose a public inbound relay')
+assert.equal(n8nWorkflow.nodes.filter((node) => node.parameters?.headerParameters?.parameters?.some((header) => header.name === 'Authorization')).length, 3, 'n8n outbound integration nodes must send scoped bearer auth')
 assert.match(envExample, /SUPABASE_SERVICE_ROLE_KEY/, 'Server-only Supabase key must be documented')
 assert.match(envExample, /WHATSAPP_APP_SECRET/, 'WhatsApp signature secret must be documented')
 assert.match(gitignore, /\.env/, 'Environment files must be ignored')
