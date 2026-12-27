@@ -35,31 +35,23 @@ export async function POST(request: NextRequest) {
     const rawBodyBuffer = Buffer.from(arrayBuffer)
     const rawBody = rawBodyBuffer.toString('utf8')
     
-    // Authenticate either the original Meta webhook signature or the
-    // explicitly trusted n8n relay. The n8n bearer secret is independently
-    // scoped to this one endpoint and must be at least 32 characters.
+    // Meta must call this endpoint directly with its HMAC signature.
+    // Do not accept an unauthenticated n8n relay for inbound customer messages.
     const appSecret = process.env.WHATSAPP_APP_SECRET
+    if (!appSecret) {
+      return NextResponse.json({ error: 'Meta webhook signature validation is not configured' }, { status: 503 })
+    }
     const signature = request.headers.get('x-hub-signature-256')
+    if (!signature) {
+      return NextResponse.json({ error: 'Missing signature' }, { status: 401 })
+    }
 
-    if (signature) {
-      if (!appSecret) {
-        return NextResponse.json({ error: 'Meta webhook signature validation is not configured' }, { status: 503 })
-      }
-      const hmac = crypto.createHmac('sha256', appSecret)
-      const digest = Buffer.from('sha256=' + hmac.update(rawBodyBuffer).digest('hex'), 'utf8')
-      const checksum = Buffer.from(signature, 'utf8')
-      if (checksum.length !== digest.length || !crypto.timingSafeEqual(digest, checksum)) {
-        console.error('[WhatsApp Webhook] Invalid signature.')
-        return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
-      }
-    } else {
-      const n8nSecret = process.env.N8N_API_SECRET || ''
-      const authorization = request.headers.get('authorization') || ''
-      const provided = Buffer.from(authorization.startsWith('Bearer ') ? authorization.slice(7) : '')
-      const expected = Buffer.from(n8nSecret)
-      if (n8nSecret.length < 32 || provided.length !== expected.length || !crypto.timingSafeEqual(provided, expected)) {
-        return NextResponse.json({ error: 'Unauthorized webhook relay' }, { status: 401 })
-      }
+    const hmac = crypto.createHmac('sha256', appSecret)
+    const digest = Buffer.from('sha256=' + hmac.update(rawBodyBuffer).digest('hex'), 'utf8')
+    const checksum = Buffer.from(signature, 'utf8')
+    if (checksum.length !== digest.length || !crypto.timingSafeEqual(digest, checksum)) {
+      console.error('[WhatsApp Webhook] Invalid signature.')
+      return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
     }
 
     let body
