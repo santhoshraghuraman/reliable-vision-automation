@@ -3,7 +3,7 @@
 ## Authentication and authorization
 
 - Dashboard pages are gated by the Next.js 16 `proxy.ts` using Supabase Auth and the `public.profiles.role` value.
-- Protected API Route Handlers independently call `isAuthorizedApiRequest`. It accepts either a verified Supabase Auth administrator session or a constant-time checked server-to-server `N8N_API_SECRET` bearer token only for `GET /api/leads`, `POST /api/automation/test-message`, and `POST /api/automation/send`. The same bearer is accepted by the inbound webhook relay only at `/api/whatsapp/webhook`; it does not grant access to other admin APIs.
+- Protected API Route Handlers independently call `isAuthorizedApiRequest`. It accepts either a verified Supabase Auth administrator session or a constant-time checked server-to-server `N8N_API_SECRET` bearer token only for `GET /api/leads`, `POST /api/automation/test-message`, and `POST /api/automation/send`. It does not grant access to other admin APIs or the inbound WhatsApp webhook.
 - Fetch Metadata and Referer headers are not authentication and are not trusted.
 - The Supabase service-role key is server-only and must never be exposed in browser code.
 
@@ -13,7 +13,7 @@ Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE
 
 ## Webhooks and scheduled work
 
-- WhatsApp webhook POST requests must pass Meta's `x-hub-signature-256` HMAC verification, or the trusted n8n relay must present the scoped `N8N_API_SECRET` bearer. Missing secrets fail closed.
+- WhatsApp webhook POST requests accept only Meta's `x-hub-signature-256` HMAC. Configure Meta to call the CRM endpoint directly; no public n8n relay is used for inbound messages.
 - Cron follow-ups require a 32-character or longer `CRON_SECRET` sent in an Authorization Bearer header. Query-string secrets are rejected.
 
 ## Administrator provisioning
