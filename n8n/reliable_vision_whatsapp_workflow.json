@@ -118,48 +118,6 @@
         300
       ],
       "id": "node-5"
-    },
-    {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "whatsapp-inbound-webhook",
-        "options": {}
-      },
-      "name": "Inbound WhatsApp Webhook",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 1,
-      "position": [
-        100,
-        520
-      ],
-      "id": "node-6"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CRM_BASE_URL || 'https://surge-into-collaboration-vessels.trycloudflare.com' }}/api/whatsapp/webhook",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ $json }}",
-        "options": {},
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "={{ 'Bearer ' + $env.N8N_API_SECRET }}"
-            }
-          ]
-        }
-      },
-      "name": "Sync Inbound Reply to CRM",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 3,
-      "position": [
-        360,
-        520
-      ],
-      "id": "node-7"
     }
   ],
   "connections": {
@@ -201,17 +159,6 @@
         [
           {
             "node": "Dispatch via WhatsApp API (TEST ONLY)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Inbound WhatsApp Webhook": {
-      "main": [
-        [
-          {
-            "node": "Sync Inbound Reply to CRM",
             "type": "main",
             "index": 0
           }
