@@ -2,7 +2,7 @@
 
 **AI-Powered Lead Automation System**
 
-A production-ready CRM frontend built with Next.js, TypeScript, Tailwind CSS, and Supabase. Designed as the frontend for a larger AI automation pipeline involving n8n, Gemini, and WhatsApp Cloud API.
+A Milestone 1 CRM application built with Next.js, TypeScript, Tailwind CSS, and Supabase. The current implementation focuses on spreadsheet-based lead intake, validation, duplicate detection, and searchable CRM records. n8n, Gemini, and WhatsApp Cloud API integrations are planned extensions, not part of the current milestone.
 
 ---
 
@@ -15,7 +15,7 @@ A production-ready CRM frontend built with Next.js, TypeScript, Tailwind CSS, an
 - Import valid leads into Supabase `leads` table
 - View all leads in a searchable, filterable table
 - Click any lead to see full details
-- Dashboard with real-time stats from Supabase
+- Dashboard with database-backed lead statistics
 
 **What is NOT yet implemented:**
 - WhatsApp messaging
@@ -29,7 +29,7 @@ A production-ready CRM frontend built with Next.js, TypeScript, Tailwind CSS, an
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 20.9+
 - npm 9+
 - A Supabase project named `reliable-vision` (already created)
 - The following tables already exist in Supabase:
@@ -86,14 +86,11 @@ SUPABASE_SERVICE_ROLE_KEY=eyJhbGci...
 
 ### Required: Row Level Security for Reads
 
-The frontend uses the **anon key** for reading data. Make sure RLS policies allow SELECT from the `leads` table. Example policy:
+The current Milestone 1 browser client reads the `leads` table with the Supabase anon (publishable) key, and this milestone does not yet include user authentication. The dashboard therefore depends on the database policies that apply to the `anon` role.
 
-```sql
--- Allow public reads on leads (or restrict to authenticated users)
-CREATE POLICY "Allow anon select on leads"
-ON public.leads FOR SELECT
-USING (true);
-```
+**Development only:** a broad anonymous `SELECT` policy (for example, `USING (true)`) can expose lead records to anyone who can reach the application. Use synthetic data in a non-production Supabase project while testing this unauthenticated milestone. Do not apply a public read policy to real customer or lead data.
+
+**Before production use:** implement authentication and restrictive row-level security so each signed-in user can access only the records they are authorised to see. Verify this with both authorised and unauthorised accounts.
 
 ### Required: Lead Import via Service Role
 
@@ -277,7 +274,7 @@ npm run build
 ## Known Limitations (Milestone 1)
 
 1. No user authentication — anyone who can access the URL can view/import leads
-2. The `leads` table RLS must allow anon SELECT for the dashboard to work
+2. Current browser-side reads use the anon key; broad anonymous SELECT access is unsafe for real lead data. Add authentication and restrictive RLS before production.
 3. No real-time push updates — must click Refresh to see new data
 4. Supabase Realtime subscription can be added to `services/leads.service.ts` without breaking changes
 5. Large Excel files (10,000+ rows) may be slow in the browser — consider chunked upload for production scale
