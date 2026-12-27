@@ -302,7 +302,7 @@ The CRM dashboard and data APIs require a verified Supabase Auth account whose `
 
 ### Supabase Auth setup
 
-1. Apply the existing Stage 2 Supabase migration so the `profiles` table, admin-role trigger, `is_admin()` function and restrictive RLS policies are present.
+1. Apply the Stage 2/3 Supabase migrations and the new `20261227000000_security_hardening.sql` migration. The new forward migration removes the previously-open `import_batches` policy and restricts self-created profiles to the `user` role. It also replaces the admin signup allow-list trigger.
 2. Create or confirm the administrator account in Supabase Auth using an email address explicitly allowed by the `handle_new_user` trigger in the migration. Verify the email.
 3. Confirm that the matching row in `public.profiles` has `role = 'admin'`. Do not make ordinary users administrators.
 4. Configure the Vercel environment variables and redeploy.
