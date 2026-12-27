@@ -11,7 +11,19 @@ export async function isAuthorizedApiRequest(req: NextRequest): Promise<boolean>
   const authHeader = req.headers.get('authorization') || ''
   const apiSecret = process.env.N8N_API_SECRET
 
-  if (apiSecret && apiSecret.length >= 32 && authHeader.startsWith('Bearer ')) {
+  // Keep the n8n token narrowly scoped to the three CRM routes used by
+  // the checked-in TEST MODE workflow. It is not an administrator credential.
+  const n8nAllowedRoutes = new Set([
+    'GET /api/leads',
+    'POST /api/automation/test-message',
+    'POST /api/automation/send',
+  ])
+  if (
+    apiSecret &&
+    apiSecret.length >= 32 &&
+    n8nAllowedRoutes.has(`${req.method.toUpperCase()} ${req.nextUrl.pathname}`) &&
+    authHeader.startsWith('Bearer ')
+  ) {
     const provided = Buffer.from(authHeader.slice(7))
     const expected = Buffer.from(apiSecret)
     if (provided.length === expected.length && crypto.timingSafeEqual(provided, expected)) {
