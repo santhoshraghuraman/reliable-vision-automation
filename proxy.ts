@@ -20,10 +20,6 @@ export async function proxy(request: NextRequest) {
 
   // API Route Handlers enforce authorization themselves. Never rely on Proxy alone.
   if (pathname.startsWith('/api/')) return withSecurityHeaders(NextResponse.next(), request)
-  if (PUBLIC_PAGES.has(pathname)) {
-    // A signed-in admin should not remain on the login page.
-  }
-
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !anonKey) {
