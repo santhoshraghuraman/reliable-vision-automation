@@ -3,11 +3,23 @@ import { NextRequest, NextResponse } from 'next/server'
 
 const PUBLIC_PAGES = new Set(['/login', '/privacy-policy', '/data-deletion'])
 
+function withSecurityHeaders(response: NextResponse, request: NextRequest) {
+  response.headers.set('X-Content-Type-Options', 'nosniff')
+  response.headers.set('X-Frame-Options', 'DENY')
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+  response.headers.set('Cache-Control', 'no-store')
+  if (request.nextUrl.protocol === 'https:') {
+    response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+  }
+  return response
+}
+
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname
 
   // API Route Handlers enforce authorization themselves. Never rely on Proxy alone.
-  if (pathname.startsWith('/api/')) return NextResponse.next()
+  if (pathname.startsWith('/api/')) return withSecurityHeaders(NextResponse.next(), request)
   if (PUBLIC_PAGES.has(pathname)) {
     // A signed-in admin should not remain on the login page.
   }
@@ -15,8 +27,8 @@ export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !anonKey) {
-    if (PUBLIC_PAGES.has(pathname)) return NextResponse.next()
-    return NextResponse.redirect(new URL('/login?reason=configuration', request.url))
+    if (PUBLIC_PAGES.has(pathname)) return withSecurityHeaders(NextResponse.next(), request)
+    return withSecurityHeaders(NextResponse.redirect(new URL('/login?reason=configuration', request.url)), request)
   }
 
   let response = NextResponse.next({ request })
@@ -43,15 +55,15 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isAdmin && pathname === '/login') {
-    return NextResponse.redirect(new URL('/', request.url))
+    return withSecurityHeaders(NextResponse.redirect(new URL('/', request.url)), request)
   }
   if (!isAdmin && !PUBLIC_PAGES.has(pathname)) {
     const redirect = NextResponse.redirect(new URL('/login', request.url))
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
-    return redirect
+    return withSecurityHeaders(redirect, request)
   }
 
-  return response
+  return withSecurityHeaders(response, request)
 }
 
 export const config = {
