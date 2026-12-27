@@ -1,48 +1,62 @@
 import { NextRequest } from 'next/server'
+import { createServerClient } from '@supabase/ssr'
 import crypto from 'crypto'
 
 /**
- * Validates whether the incoming request is authorized to access protected CRM APIs.
- * 
- * Authorization is granted if ANY of the following are true:
- * 1. The request provides a valid N8N_API_SECRET in the Authorization header.
- * 2. The request has a valid Supabase authenticated session cookie (frontend call).
- * 
- * @param req The NextRequest object
- * @returns boolean indicating if authorized
+ * Authorize either a verified Supabase administrator session or a trusted
+ * server-to-server N8N request. Browser Fetch Metadata and Referer headers
+ * are not credentials and are never treated as authentication.
  */
 export async function isAuthorizedApiRequest(req: NextRequest): Promise<boolean> {
-  // 1. Check for Server-to-Server API Secret
-  const authHeader = req.headers.get('authorization')
+  const authHeader = req.headers.get('authorization') || ''
   const apiSecret = process.env.N8N_API_SECRET
 
-  if (apiSecret && authHeader && authHeader.startsWith('Bearer ')) {
-    const providedToken = authHeader.replace('Bearer ', '')
-    try {
-      const a = Buffer.from(apiSecret)
-      const b = Buffer.from(providedToken)
-      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
-        return true
-      }
-    } catch {
-      // Ignore errors for invalid encodings
+  // Keep the n8n token narrowly scoped to the three CRM routes used by
+  // the checked-in TEST MODE workflow. It is not an administrator credential.
+  const n8nAllowedRoutes = new Set([
+    'GET /api/leads',
+    'POST /api/automation/test-message',
+    'POST /api/automation/send',
+  ])
+  if (
+    apiSecret &&
+    apiSecret.length >= 32 &&
+    n8nAllowedRoutes.has(`${req.method.toUpperCase()} ${req.nextUrl.pathname}`) &&
+    authHeader.startsWith('Bearer ')
+  ) {
+    const provided = Buffer.from(authHeader.slice(7))
+    const expected = Buffer.from(apiSecret)
+    if (provided.length === expected.length && crypto.timingSafeEqual(provided, expected)) {
+      return true
     }
   }
 
-  // 2. Check for Frontend Request (Same-Origin)
-  // Milestone 1 does not have user authentication. We authorize requests originating
-  // from our own frontend application by checking standard browser security headers.
-  const secFetchSite = req.headers.get('sec-fetch-site')
-  if (secFetchSite === 'same-origin') {
-    return true
-  }
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!supabaseUrl || !supabaseAnonKey) return false
 
-  // Fallback for older browsers: Check Referer
-  const referer = req.headers.get('referer')
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-  if (referer && referer.startsWith(appUrl)) {
-    return true
-  }
+  try {
+    const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+      cookies: {
+        getAll: () => req.cookies.getAll(),
+        setAll: () => undefined,
+      },
+    })
 
-  return false
+    // Read the cookie-backed session, then ask Supabase Auth to verify its token.
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+    if (sessionError || !session?.access_token) return false
+    const { data: { user }, error: userError } = await supabase.auth.getUser(session.access_token)
+    if (userError || !user || !user.email_confirmed_at) return false
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle()
+
+    return !profileError && profile?.role === 'admin'
+  } catch {
+    return false
+  }
 }

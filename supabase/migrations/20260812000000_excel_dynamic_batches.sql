@@ -16,11 +16,10 @@ ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS city TEXT;
 ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS import_batch_id UUID REFERENCES public.import_batches(id) ON DELETE CASCADE;
 ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS import_batch_name TEXT;
 
--- 3. Enable RLS and Create Policies for import_batches
+-- 3. Enable RLS. Access is granted only through authenticated admin
+-- API handlers; do not add anon/authenticated full-access policies here.
 ALTER TABLE public.import_batches ENABLE ROW LEVEL SECURITY;
-
 DROP POLICY IF EXISTS "Allow full access on import_batches" ON public.import_batches;
-CREATE POLICY "Allow full access on import_batches" ON public.import_batches FOR ALL USING (true) WITH CHECK (true);
 
 -- 4. Update Foreign Key constraints to ON DELETE CASCADE for clean dataset removal
 ALTER TABLE public.conversations DROP CONSTRAINT IF EXISTS conversations_lead_id_fkey;

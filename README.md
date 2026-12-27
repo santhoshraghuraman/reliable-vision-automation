@@ -287,3 +287,30 @@ npm run build
 
 *Reliable Vision CRM — Milestone 1 Complete*
 *Built with Next.js 16.3.1, React 19, TypeScript, Tailwind CSS 4, Supabase*
+
+## Security & Administrator Access
+
+The CRM dashboard and data APIs require a verified Supabase Auth account whose `public.profiles.role` is `admin`. There is no public administrator sign-up page. The login screen is `/login`; the profile-role check is enforced by the Next.js 16 `proxy.ts` and independently by each protected API handler.
+
+### Required environment configuration
+
+- Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for Supabase Auth in the browser and server-side session verification.
+- Set `SUPABASE_SERVICE_ROLE_KEY` only as a server-side Vercel environment variable. Never expose it to client code or use a `NEXT_PUBLIC_` prefix.
+- Set `N8N_API_SECRET` and `CRON_SECRET` to unique random values with at least 32 characters. Keep them in server-side settings only.
+- Set `WHATSAPP_VERIFY_TOKEN` and `WHATSAPP_APP_SECRET`; the webhook now fails closed if signature validation is not configured.
+- Configure the Meta webhook to use the matching verification token and app secret.
+
+### Supabase Auth setup
+
+1. Apply the Stage 2/3 Supabase migrations and the new `20261227000000_security_hardening.sql` migration. The new forward migration removes the previously-open `import_batches` policy and restricts self-created profiles to the `user` role. It also replaces the admin signup allow-list trigger.
+2. Create or confirm the administrator account in Supabase Auth using an email address explicitly allowed by the `handle_new_user` trigger in the migration. Verify the email.
+3. Confirm that the matching row in `public.profiles` has `role = 'admin'`. Do not make ordinary users administrators.
+4. Configure the Vercel environment variables and redeploy.
+5. Test that a signed-out visitor is redirected to `/login`, a non-admin authenticated user cannot access the dashboard or APIs, and an administrator can sign in and use the CRM.
+
+### Operational notes
+
+- The cron endpoint accepts only an `Authorization: Bearer` header and requires `CRON_SECRET`; it no longer accepts secrets in query strings.
+- The Meta WhatsApp webhook requires a valid `x-hub-signature-256` HMAC on every POST.
+- Rotate any credentials that were exposed in old configuration or source-control history. Removing a file from the latest commit does not revoke or erase old Git history.
+- Keep the Supabase service-role key private and apply least-privilege RLS policies in Supabase. Application-side checks do not replace database security.

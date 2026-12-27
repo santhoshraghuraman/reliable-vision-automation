@@ -10,7 +10,10 @@
       "name": "Webhook — Lead Qualification Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 1,
-      "position": [100, 300],
+      "position": [
+        100,
+        300
+      ],
       "id": "node-1"
     },
     {
@@ -19,16 +22,34 @@
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
-            { "name": "status", "value": "HOT" },
-            { "name": "pageSize", "value": "10" }
+            {
+              "name": "status",
+              "value": "HOT"
+            },
+            {
+              "name": "pageSize",
+              "value": "10"
+            }
           ]
         },
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.N8N_API_SECRET }}"
+            }
+          ]
+        }
       },
       "name": "Fetch HOT Leads from CRM",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 3,
-      "position": [320, 300],
+      "position": [
+        320,
+        300
+      ],
       "id": "node-2"
     },
     {
@@ -38,7 +59,10 @@
       "name": "Enforce TEST MODE Safety",
       "type": "n8n-nodes-base.code",
       "typeVersion": 1,
-      "position": [540, 300],
+      "position": [
+        540,
+        300
+      ],
       "id": "node-3"
     },
     {
@@ -48,12 +72,24 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={\n  \"leadId\": \"{{ $json.id }}\"\n}",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.N8N_API_SECRET }}"
+            }
+          ]
+        }
       },
       "name": "Generate AI Sales Pitch",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 3,
-      "position": [760, 300],
+      "position": [
+        760,
+        300
+      ],
       "id": "node-4"
     },
     {
@@ -63,66 +99,70 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={\n  \"leadId\": \"{{ $json.lead.id }}\",\n  \"destinationPhone\": \"{{ $('Enforce TEST MODE Safety').item.json.targetPhone }}\",\n  \"messageText\": \"{{ $json.messageText }}\"\n}",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.N8N_API_SECRET }}"
+            }
+          ]
+        }
       },
       "name": "Dispatch via WhatsApp API (TEST ONLY)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 3,
-      "position": [980, 300],
+      "position": [
+        980,
+        300
+      ],
       "id": "node-5"
-    },
-    {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "whatsapp-inbound-webhook",
-        "options": {}
-      },
-      "name": "Inbound WhatsApp Webhook",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 1,
-      "position": [100, 520],
-      "id": "node-6"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CRM_BASE_URL || 'https://surge-into-collaboration-vessels.trycloudflare.com' }}/api/whatsapp/webhook",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ $json }}",
-        "options": {}
-      },
-      "name": "Sync Inbound Reply to CRM",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 3,
-      "position": [360, 520],
-      "id": "node-7"
     }
   ],
   "connections": {
     "Webhook — Lead Qualification Trigger": {
       "main": [
-        [{ "node": "Fetch HOT Leads from CRM", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Fetch HOT Leads from CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Fetch HOT Leads from CRM": {
       "main": [
-        [{ "node": "Enforce TEST MODE Safety", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Enforce TEST MODE Safety",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Enforce TEST MODE Safety": {
       "main": [
-        [{ "node": "Generate AI Sales Pitch", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Generate AI Sales Pitch",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Generate AI Sales Pitch": {
       "main": [
-        [{ "node": "Dispatch via WhatsApp API (TEST ONLY)", "type": "main", "index": 0 }]
-      ]
-    },
-    "Inbound WhatsApp Webhook": {
-      "main": [
-        [{ "node": "Sync Inbound Reply to CRM", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Dispatch via WhatsApp API (TEST ONLY)",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },

@@ -11,9 +11,14 @@ export async function GET(request: NextRequest) {
   const token = searchParams.get('hub.verify_token')
   const challenge = searchParams.get('hub.challenge')
 
-  const expectedToken = process.env.WHATSAPP_VERIFY_TOKEN || 'reliable_vision_webhook_token_2026'
+  const expectedToken = process.env.WHATSAPP_VERIFY_TOKEN
+  if (!expectedToken) {
+    return NextResponse.json({ error: 'Webhook verification is not configured' }, { status: 503 })
+  }
 
-  if (mode === 'subscribe' && token === expectedToken) {
+  const provided = Buffer.from(token || '')
+  const expected = Buffer.from(expectedToken)
+  if (mode === 'subscribe' && provided.length === expected.length && crypto.timingSafeEqual(provided, expected)) {
     console.log('[WhatsApp Webhook] Verification handshake successful')
     return new Response(challenge, { status: 200 })
   }
@@ -30,22 +35,23 @@ export async function POST(request: NextRequest) {
     const rawBodyBuffer = Buffer.from(arrayBuffer)
     const rawBody = rawBodyBuffer.toString('utf8')
     
-    // Verify Webhook Signature (if APP_SECRET is configured)
+    // Meta must call this endpoint directly with its HMAC signature.
+    // Do not accept an unauthenticated n8n relay for inbound customer messages.
     const appSecret = process.env.WHATSAPP_APP_SECRET
-    if (appSecret) {
-      const signature = request.headers.get('x-hub-signature-256')
-      if (!signature) {
-        return NextResponse.json({ error: 'Missing signature' }, { status: 401 })
-      }
-      
-      const hmac = crypto.createHmac('sha256', appSecret)
-      const digest = Buffer.from('sha256=' + hmac.update(rawBodyBuffer).digest('hex'), 'utf8')
-      const checksum = Buffer.from(signature, 'utf8')
-      
-      if (checksum.length !== digest.length || !crypto.timingSafeEqual(digest, checksum)) {
-        console.error('[WhatsApp Webhook] Invalid signature.')
-        return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
-      }
+    if (!appSecret) {
+      return NextResponse.json({ error: 'Meta webhook signature validation is not configured' }, { status: 503 })
+    }
+    const signature = request.headers.get('x-hub-signature-256')
+    if (!signature) {
+      return NextResponse.json({ error: 'Missing signature' }, { status: 401 })
+    }
+
+    const hmac = crypto.createHmac('sha256', appSecret)
+    const digest = Buffer.from('sha256=' + hmac.update(rawBodyBuffer).digest('hex'), 'utf8')
+    const checksum = Buffer.from(signature, 'utf8')
+    if (checksum.length !== digest.length || !crypto.timingSafeEqual(digest, checksum)) {
+      console.error('[WhatsApp Webhook] Invalid signature.')
+      return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
     }
 
     let body

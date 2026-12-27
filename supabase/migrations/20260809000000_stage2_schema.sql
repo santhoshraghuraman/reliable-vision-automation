@@ -27,7 +27,7 @@ DECLARE
     assigned_role TEXT := 'user';
 BEGIN
     -- Automatically assign 'admin' ONLY to authorized business admin email addresses
-    IF lower(NEW.email) IN ('santhosh.rv.work@gmail.com', 'santhosh.r2022b@vitstudent.ac.in', 'admin@reliablevision.in') THEN
+    IF lower(NEW.email) IN ('santhosh.rv.work@gmail.com', 'santhosh.r2022b@vitstudent.ac.in') THEN
         assigned_role := 'admin';
     END IF;
 
@@ -271,7 +271,10 @@ DROP POLICY IF EXISTS "Profiles update policy" ON public.profiles;
 DROP POLICY IF EXISTS "Profiles delete policy" ON public.profiles;
 
 CREATE POLICY "Profiles select policy" ON public.profiles FOR SELECT TO authenticated USING (id = auth.uid() OR public.is_admin());
-CREATE POLICY "Profiles insert policy" ON public.profiles FOR INSERT TO authenticated WITH CHECK (id = auth.uid() OR public.is_admin());
+-- Authenticated users may only create their own non-admin profile.
+-- The trusted signup trigger runs as SECURITY DEFINER for the admin allow-list.
+CREATE POLICY "Profiles insert policy" ON public.profiles FOR INSERT TO authenticated
+WITH CHECK ((id = auth.uid() AND role = 'user') OR public.is_admin());
 CREATE POLICY "Profiles update policy" ON public.profiles FOR UPDATE TO authenticated USING (id = auth.uid() OR public.is_admin()) WITH CHECK (id = auth.uid() OR public.is_admin());
 CREATE POLICY "Profiles delete policy" ON public.profiles FOR DELETE TO authenticated USING (public.is_admin());
 
