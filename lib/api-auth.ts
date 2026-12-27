@@ -1,48 +1,49 @@
 import { NextRequest } from 'next/server'
+import { createServerClient } from '@supabase/ssr'
 import crypto from 'crypto'
 
 /**
- * Validates whether the incoming request is authorized to access protected CRM APIs.
- * 
- * Authorization is granted if ANY of the following are true:
- * 1. The request provides a valid N8N_API_SECRET in the Authorization header.
- * 2. The request has a valid Supabase authenticated session cookie (frontend call).
- * 
- * @param req The NextRequest object
- * @returns boolean indicating if authorized
+ * Authorize a verified Supabase admin session or a trusted server-to-server N8N call.
+ * Fetch Metadata / Referer headers are not authentication and are never trusted.
  */
 export async function isAuthorizedApiRequest(req: NextRequest): Promise<boolean> {
-  // 1. Check for Server-to-Server API Secret
   const authHeader = req.headers.get('authorization')
   const apiSecret = process.env.N8N_API_SECRET
 
-  if (apiSecret && authHeader && authHeader.startsWith('Bearer ')) {
-    const providedToken = authHeader.replace('Bearer ', '')
-    try {
-      const a = Buffer.from(apiSecret)
-      const b = Buffer.from(providedToken)
-      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
-        return true
-      }
-    } catch {
-      // Ignore errors for invalid encodings
+  if (apiSecret && authHeader?.startsWith('Bearer ')) {
+    const provided = Buffer.from(authHeader.slice('Bearer '.length))
+    const expected = Buffer.from(apiSecret)
+    if (provided.length === expected.length && crypto.timingSafeEqual(provided, expected)) {
+      return true
     }
   }
 
-  // 2. Check for Frontend Request (Same-Origin)
-  // Milestone 1 does not have user authentication. We authorize requests originating
-  // from our own frontend application by checking standard browser security headers.
-  const secFetchSite = req.headers.get('sec-fetch-site')
-  if (secFetchSite === 'same-origin') {
-    return true
-  }
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!supabaseUrl || !supabaseAnonKey) return false
 
-  // Fallback for older browsers: Check Referer
-  const referer = req.headers.get('referer')
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-  if (referer && referer.startsWith(appUrl)) {
-    return true
-  }
+  try {
+    const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+      cookies: {
+        getAll: () => req.cookies.getAll(),
+        // Route handlers cannot safely persist a token refresh onto the incoming request.
+        // The Proxy refreshes auth cookies before protected pages are rendered.
+        setAll: () => undefined,
+      },
+    })
 
-  return false
+    // getUser() verifies the access token with Supabase Auth; do not trust getSession() alone.
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError || !user || !user.email_confirmed_at) return false
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle()
+
+    return !profileError && profile?.role === 'admin'
+  } catch {
+    return false
+  }
 }
