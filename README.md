@@ -2,7 +2,7 @@
 
 **AI-Powered Lead Automation System**
 
-A Milestone 1 CRM application built with Next.js, TypeScript, Tailwind CSS, and Supabase. The current implementation focuses on spreadsheet-based lead intake, validation, duplicate detection, and searchable CRM records. n8n, Gemini, and WhatsApp Cloud API integrations are planned extensions, not part of the current milestone.
+A Next.js and Supabase CRM application covering spreadsheet lead intake, validation, duplicate detection, searchable records, campaign and follow-up APIs, AI scoring services, and WhatsApp integration code. External provider configuration and end-to-end production readiness must be verified separately.
 
 ---
 
@@ -17,13 +17,16 @@ A Milestone 1 CRM application built with Next.js, TypeScript, Tailwind CSS, and 
 - Click any lead to see full details
 - Dashboard with database-backed lead statistics
 
-**What is NOT yet implemented:**
-- WhatsApp messaging
-- n8n workflow triggers
-- Gemini AI scoring
-- Meta webhook processing
-- Campaign management
-- Analytics charts
+**Additional code present in this repository (integration verification required):**
+- Campaign API routes and campaign lead queue operations
+- AI lead-scoring and personalization services
+- WhatsApp send and webhook handlers, plus automation routes
+- Follow-up and queue-processing endpoints
+
+These modules exist in source code, but their presence alone does not prove that provider credentials, Meta approval, scheduled execution, or end-to-end production workflows have been configured and validated.
+
+**Not complete in the current UI:**
+- Analytics and reporting charts — the Analytics page currently displays a “Coming Soon” state.
 
 ---
 
@@ -273,8 +276,9 @@ npm run build
 
 ## Known Limitations (Milestone 1)
 
-1. No user authentication — anyone who can access the URL can view/import leads
-2. Current browser-side reads use the anon key; broad anonymous SELECT access is unsafe for real lead data. Add authentication and restrictive RLS before production.
+1. The current `isAuthorizedApiRequest` helper accepts same-origin request metadata or a configured server API secret; same-origin / Referer checks are not user authentication and can be forged by direct HTTP clients.
+2. Several server routes use the Supabase service-role client. Do not expose this deployment to real lead data until every privileged route enforces a real authenticated identity and role, and restrictive RLS is verified.
+3. Current browser-side reads use the anon key; broad anonymous SELECT access is unsafe for real lead data. Add authentication and restrictive RLS before production.
 3. No real-time push updates — must click Refresh to see new data
 4. Supabase Realtime subscription can be added to `services/leads.service.ts` without breaking changes
 5. Large Excel files (10,000+ rows) may be slow in the browser — consider chunked upload for production scale
@@ -282,4 +286,4 @@ npm run build
 ---
 
 *Reliable Vision CRM — Milestone 1 Complete*
-*Built with Next.js 15, TypeScript, Tailwind CSS, Supabase*
+*Built with Next.js 16.3.1, React 19, TypeScript, Tailwind CSS 4, Supabase*
