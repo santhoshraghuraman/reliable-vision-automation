@@ -18,7 +18,7 @@ Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE
 
 ## Administrator provisioning
 
-Apply the Stage 2 Supabase migration, create/verify the owner account in Supabase Auth, and verify that its profile role is `admin`. New users must not be granted admin privileges through browser-controlled metadata.
+Apply the Stage 2/3 migrations and `20261227000000_security_hardening.sql`, then create/verify the owner account in Supabase Auth and verify that its profile role is `admin`. The forward migration removes the old unrestricted import-batch policy and limits self-created profiles to the `user` role. New users must not be granted admin privileges through browser-controlled metadata.
 
 ## Incident response
 
