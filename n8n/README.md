@@ -55,5 +55,10 @@ graph TD
 
 - **Outbound Test Trigger:** `POST /api/automation/send`
 - **AI Pitch Generator:** `POST /api/automation/test-message`
-- **Inbound WhatsApp Webhook:** `POST /api/whatsapp/webhook` (direct Meta requests require `x-hub-signature-256`; the n8n relay uses the scoped `N8N_API_SECRET` bearer)
+- **Inbound WhatsApp Webhook:** configure Meta to call `POST https://your-crm-domain/api/whatsapp/webhook` directly. The CRM validates Meta's `x-hub-signature-256`; do not relay inbound messages through the public n8n webhook.
 - **Meta Verification Handshake:** `GET /api/whatsapp/webhook`
+
+
+## Inbound webhook security
+
+Configure the Meta WhatsApp Cloud API callback URL to point directly to the CRM's `/api/whatsapp/webhook` endpoint. Set the same Meta App Secret in Vercel as `WHATSAPP_APP_SECRET` and the verification token as `WHATSAPP_VERIFY_TOKEN`. Meta POST requests must carry a valid `x-hub-signature-256` HMAC. The n8n workflow intentionally contains no public inbound relay node.
