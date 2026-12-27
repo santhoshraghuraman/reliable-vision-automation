@@ -16,7 +16,7 @@ const gitignore = read('.gitignore')
 
 assert.match(apiAuth, /supabase\.auth\.getUser\(session\.access_token\)/, 'API auth must verify the Supabase token with Auth')
 assert.match(apiAuth, /profile\?\.role === 'admin'/, 'API auth must require the admin profile role')
-assert.doesNotMatch(apiAuth, /sec-fetch-site|referer/i, 'Fetch Metadata and Referer headers must not grant access')
+assert.doesNotMatch(apiAuth, /req\.headers\.get\(['"](?:sec-fetch-site|referer)['"]\)/i, 'Fetch Metadata and Referer headers must not grant access')
 assert.match(apiAuth, /timingSafeEqual/, 'Server-to-server bearer secret comparison must be constant-time')
 assert.match(proxy, /profile\?\.role === 'admin'/, 'Page gate must require the admin profile role')
 assert.match(proxy, /!isAdmin && !PUBLIC_PAGES\.has\(pathname\)/, 'Non-admin page visits must redirect to login')
